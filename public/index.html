@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VetDijital • İstanbul Veteriner Pazarlama Otomasyonu</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">🐾</div>
+        <div>
+          <h1>VetDijital Otomasyon Paneli</h1>
+          <p>İstanbul • Google Haritalar → Claude Demo Site → Onaylı E-posta & WhatsApp</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="dryRunBadge" class="badge badge-warn">DRY-RUN MODU</span>
+        <button id="refreshBtn" class="btn btn-secondary btn-sm">Yenile</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Cards -->
+    <section class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-label">Web Sitesi Olmayan Klinik</div>
+        <div class="stat-value" id="statClinics">0</div>
+        <div class="stat-sub" id="statContacts">0 E-posta • 0 WhatsApp</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Üretilen Demo Site</div>
+        <div class="stat-value" id="statDemos">0</div>
+        <div class="stat-sub">Claude ile kişiselleştirilmiş</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Onay Bekleyen Taslak</div>
+        <div class="stat-value" id="statDrafts">0</div>
+        <div class="stat-sub" id="statApproved">0 gönderime hazır</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Gönderilen Mesaj</div>
+        <div class="stat-value" id="statSent">0</div>
+        <div class="stat-sub" id="statFailed">0 hatalı</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="leads">1. Harita Veri Toplama & Liste</button>
+      <button class="tab" data-tab="queue">2. Onay Kuyruğu & Gönderim</button>
+      <button class="tab" data-tab="settings">3. Entegrasyon Durumu & Loglar</button>
+    </nav>
+
+    <!-- TAB 1: Leads & Collection -->
+    <section id="tab-leads" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Google Haritalar'dan Web Sitesi Olmayan Veterinerleri Topla</h2>
+            <p class="muted">Seçtiğiniz İstanbul ilçelerindeki veteriner klinikleri taranır, yalnızca web sitesi olmayanlar listeye eklenir.</p>
+          </div>
+          <div class="btn-group">
+            <button id="openImportBtn" class="btn btn-secondary btn-sm">CSV / JSON İçe Aktar</button>
+            <a href="/api/clinics/export.csv" class="btn btn-secondary btn-sm">Listeyi CSV İndir</a>
+          </div>
+        </div>
+
+        <div class="collect-controls">
+          <div>
+            <div class="control-row-header">
+              <label class="label">İstanbul İlçeleri</label>
+              <div class="quick-links">
+                <button type="button" class="link-btn" data-preset="popular">Popüler (5 İlçe)</button>
+                <button type="button" class="link-btn" data-preset="anatolia">Anadolu Yakası</button>
+                <button type="button" class="link-btn" data-preset="europe">Avrupa Yakası</button>
+                <button type="button" class="link-btn" data-preset="clear">Temizle</button>
+              </div>
+            </div>
+            <div id="districtChips" class="district-chips"></div>
+          </div>
+
+          <div class="collect-options">
+            <div class="form-group">
+              <label class="label" for="providerSelect">Veri Sağlayıcı</label>
+              <select id="providerSelect" class="input">
+                <option value="auto">Otomatik (Places API varsa API, yoksa Tarayıcı)</option>
+                <option value="places_api">Google Places API (Resmi)</option>
+                <option value="playwright">Playwright Tarayıcı Kazıma</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label" for="limitInput">İlçe Başına Max Tarama</label>
+              <input id="limitInput" type="number" class="input" value="15" min="1" max="60" />
+            </div>
+            <div class="form-group form-group-end">
+              <button id="collectBtn" class="btn btn-primary">Verileri Topla</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Web Sitesi Olmayan Veterinerler Listesi</h2>
+            <p class="muted">Kliniklerin e-posta veya WhatsApp numaralarını satır içinden düzenleyip seçerek Claude ile demo + mesaj taslağı üretebilirsiniz.</p>
+          </div>
+          <div class="btn-group">
+            <button id="generateSelectedBtn" class="btn btn-primary">Seçililer İçin Claude Demo & Taslak Üret</button>
+          </div>
+        </div>
+
+        <div class="filters">
+          <input id="clinicSearch" type="text" class="input" placeholder="Klinik adı, ilçe veya adres ara..." />
+          <select id="clinicDistrictFilter" class="input">
+            <option value="">Tüm İlçeler</option>
+          </select>
+          <select id="clinicStatusFilter" class="input">
+            <option value="">Tüm Durumlar</option>
+            <option value="collected">Yeni Toplandı</option>
+            <option value="draft_ready">Demo & Taslak Hazır</option>
+            <option value="sent">Gönderildi</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAllClinics" /></th>
+                <th>Klinik</th>
+                <th>İlçe & Puan</th>
+                <th>Telefon / WhatsApp (905...)</th>
+                <th>Kurumsal E-posta</th>
+                <th>Demo Site</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="clinicsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Approval Queue & Sending -->
+    <section id="tab-queue" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Mesaj Onay Kuyruğu ve Gönderim</h2>
+            <p class="muted">Üretilen demolar ve mesajlar önce burada <strong>Taslak</strong> olarak bekler. Onaylamadığınız hiçbir mesaj gönderilmez.</p>
+          </div>
+          <div class="btn-group">
+            <button id="approveSelectedBtn" class="btn btn-secondary">Seçilileri Onayla</button>
+            <button id="sendDryRunBtn" class="btn btn-secondary">Onaylıları Test Et (Dry-Run)</button>
+            <button id="sendLiveBtn" class="btn btn-primary">Onaylıları Gönder</button>
+          </div>
+        </div>
+
+        <div class="filters">
+          <select id="msgStatusFilter" class="input">
+            <option value="">Tüm Durumlar</option>
+            <option value="draft">Taslak (Onay Bekliyor)</option>
+            <option value="approved">Onaylandı (Gönderime Hazır)</option>
+            <option value="sent">Gönderildi</option>
+            <option value="failed">Hatalı</option>
+            <option value="rejected">Reddedildi</option>
+          </select>
+          <select id="msgChannelFilter" class="input">
+            <option value="">Tüm Kanallar</option>
+            <option value="email">E-posta</option>
+            <option value="whatsapp">WhatsApp</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAllMessages" /></th>
+                <th>Klinik</th>
+                <th>Kanal</th>
+                <th>Alıcı</th>
+                <th>Demo Linki</th>
+                <th>Durum</th>
+                <th>İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="messagesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Integrations & Logs -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>API ve Entegrasyon Durumu (.env)</h2>
+          <p class="muted" style="margin-bottom: 16px;">Anahtarlarınızı proje kökündeki <code>.env</code> dosyasından yapılandırabilirsiniz.</p>
+          <div id="configStatusList" class="config-list"></div>
+        </div>
+        <div class="card">
+          <h2>Son İşlem Günlüğü</h2>
+          <div id="jobLogsList" class="logs-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Message Preview & Edit -->
+  <div id="messageModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="messageModal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3 id="modalTitle">Mesaj Önizleme</h3>
+        <button class="btn btn-secondary btn-sm" data-close="messageModal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="label" for="editRecipient">Alıcı (E-posta veya WhatsApp 905...)</label>
+          <input id="editRecipient" class="input" type="text" />
+        </div>
+        <div class="form-group" id="subjectGroup">
+          <label class="label" for="editSubject">E-posta Konusu</label>
+          <input id="editSubject" class="input" type="text" />
+        </div>
+        <div class="form-group">
+          <label class="label" for="editBodyText">Mesaj Metni</label>
+          <textarea id="editBodyText" class="input" rows="7"></textarea>
+        </div>
+        <div id="htmlPreviewBox" class="html-preview-wrap hidden">
+          <label class="label">E-posta HTML + Demo Kartı Önizlemesi</label>
+          <iframe id="htmlPreviewFrame" class="html-preview-frame"></iframe>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveMsgEditBtn" class="btn btn-secondary">Değişiklikleri Kaydet</button>
+        <button id="saveAndApproveBtn" class="btn btn-primary">Kaydet ve Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import CSV / JSON -->
+  <div id="importModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="importModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Klinik Listesi İçe Aktar (JSON veya CSV)</h3>
+        <button class="btn btn-secondary btn-sm" data-close="importModal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin-bottom: 10px;">
+          JSON dizisi yapıştırabilir veya örnek İstanbul verisi yükleyerek akışı anında test edebilirsiniz. Web sitesi dolu olan kayıtlar otomatik elenir.
+        </p>
+        <button id="fillSampleDataBtn" class="btn btn-secondary btn-sm" style="margin-bottom: 10px;">Örnek İstanbul Verisi Doldur</button>
+        <textarea id="importTextarea" class="input" rows="10" placeholder='[{"name":"Pati Dostu Veteriner Kliniği","district":"Kadıköy","address":"Caferağa Mah. Moda Cad. No:42 Kadıköy/İstanbul","phone":"0532 111 22 33","email":"iletisim@patidostu.example","rating":4.9,"review_count":84}]'></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="runImportBtn" class="btn btn-primary">İçe Aktar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

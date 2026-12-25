@@ -1,0 +1,23 @@
+{
+  "name": "vet-web-automation",
+  "version": "1.0.0",
+  "description": "İstanbul veteriner klinikleri için Google Haritalar veri toplama, Claude ile demo web sitesi üretimi, otomatik deploy ve onaylı E-posta/WhatsApp pazarlama otomasyonu",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "cli": "node src/cli.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.52.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^6.10.0",
+    "playwright-core": "^1.51.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
